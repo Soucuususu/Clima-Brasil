@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080e19">
+  <meta name="description" content="ChuvaBR — radar de chuva observado e previsão meteorológica para as próximas duas horas no Brasil.">
+  <title>ChuvaBR — Radar e previsão de chuva no Brasil</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyo3sl0KxYeznMM=" crossorigin="">
+  <style>
+    :root{--bg:#080e19;--panel:#0d1726;--panel2:#131f32;--line:#243249;--text:#ecf6ff;--muted:#859ab1;--cyan:#53dfe6;--green:#91e6bd;--orange:#ffc080;--r:18px}
+    *{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--text);font:14px 'DM Sans',system-ui,sans-serif;overflow:hidden}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}a{color:#89e8ed;text-decoration:none}a:hover{text-decoration:underline}
+    .app{height:100dvh;display:grid;grid-template-rows:68px minmax(0,1fr)}
+    .topbar{z-index:1005;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #233246;background:rgba(9,15,26,.97);padding:0 28px}
+    .brand{display:flex;align-items:center;gap:12px;min-width:0}.brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#57e4df,#2c759d);box-shadow:0 0 25px #2baca643;color:#06212b}.brand-mark svg{width:23px;height:23px}.brand strong{font:700 22px 'Space Grotesk',sans-serif;letter-spacing:-.9px}.brand strong span{color:var(--cyan)}.brand small{display:block;margin-top:0;color:#91a7be;font-size:10px;letter-spacing:1.2px;text-transform:uppercase}.top-actions{display:flex;align-items:center;gap:15px}.top-chip{display:flex;align-items:center;gap:7px;color:#c1d3e4;font-size:12px}.top-chip .dot{width:7px;height:7px;background:#f5b56e;border-radius:100%}.top-chip .dot.ok{background:#76e8ae;box-shadow:0 0 9px #76e8ae7a}.outline-button{background:#132338;color:#dbe7f2;border:1px solid #32435b;border-radius:10px;padding:9px 13px;font-weight:600;display:flex;align-items:center;gap:8px}.outline-button:hover{background:#19314b}.mobile-menu{display:none}
+    .workspace{position:relative;min-height:0;display:grid;grid-template-columns:350px minmax(0,1fr)}
+    .sidebar{z-index:801;min-height:0;background:linear-gradient(180deg,#0c1727,#0a1321);border-right:1px solid #25384e;overflow-y:auto;padding:25px 21px 24px;scrollbar-width:thin;scrollbar-color:#294058 transparent}
+    .kicker{font-size:10px;font-weight:700;letter-spacing:1.9px;text-transform:uppercase;color:var(--cyan)}.side-title{font:700 26px/1.13 'Space Grotesk',sans-serif;letter-spacing:-.8px;margin:8px 0}.side-sub{font-size:12px;line-height:1.65;color:#96aabd;margin:0 0 20px}
+    .switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:#17253a;border:1px solid #283850;border-radius:14px}.switch button{min-height:43px;border:0;background:transparent;color:#8da7c2;border-radius:10px;font-weight:700;font-size:12px}.switch button.active{background:#244059;color:#f2ffff;box-shadow:inset 0 0 0 1px #39677e}.switch button .small{display:block;font-size:10px;font-weight:500;margin-top:3px;opacity:.78}
+    .section-label{display:flex;align-items:center;justify-content:space-between;margin:23px 0 10px;color:#b0c3d7;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.05px}
+    .search-wrap{position:relative}.search-wrap input{display:block;width:100%;height:45px;padding:0 42px 0 13px;background:#142239;color:#f1ffff;border:1px solid #304058;border-radius:11px;outline:0}.search-wrap input:focus{border-color:#4dcbd3}.search-wrap input::placeholder{color:#8395a8}.search-wrap svg{position:absolute;right:13px;top:12px;color:#8da5bd;pointer-events:none}.suggestions{position:absolute;z-index:2000;top:49px;left:0;right:0;background:#1a2b40;border:1px solid #3b566f;border-radius:12px;padding:4px;box-shadow:0 18px 30px #0009;max-height:270px;overflow:auto}.suggestions[hidden]{display:none}.suggestions button{display:block;text-align:left;width:100%;background:transparent;border:0;border-radius:8px;padding:10px;color:#f0fbff}.suggestions button:hover{background:#28435e}.suggestions small{display:block;color:#9bb0c6;margin-top:2px}
+    .city-card{background:linear-gradient(145deg,#162a3d,#112134 65%,#0f1c2a);border:1px solid #30465b;border-radius:18px;padding:17px;margin-top:13px;box-shadow:inset 0 1px 0 #ffffff08}.city-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.city-head strong{font:700 18px 'Space Grotesk',sans-serif;line-height:1.2}.city-head small{color:#93acc0;font-size:10px}.city-card .eyebrow{display:block;color:#a4c0d3;font-size:10px;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}.city-main{display:flex;align-items:center;gap:13px;margin:16px 0}.degree{font:700 46px/1 'Space Grotesk',sans-serif;letter-spacing:-2px}.city-summary{font-size:12px;color:#a7bacb;line-height:1.4}.city-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:14px;border-top:1px solid #33485b}.city-stats span{font-size:11px;color:#93a9c0}.city-stats b{display:block;font-size:16px;margin-top:5px;color:#effcff}.city-note{font-size:11px;color:#91a7bb;margin:13px 0 0;line-height:1.5}
+    .map-controls-label{display:flex;justify-content:space-between;margin-bottom:10px;color:#b4c7d7;font-size:12px}.opacity{width:100%;accent-color:#58dbe1}.legend{display:flex;gap:8px;align-items:center;margin-top:12px}.gradient{height:8px;flex:1;border-radius:6px;background:linear-gradient(90deg,#204e9d,#4dbbe4,#a4efad,#f5d66d,#f07358)}.gradient.radar{background:linear-gradient(90deg,#173984,#2769ab,#3897d0,#8ccbec,#cae9ff)}.legend span{font-size:10px;color:#9aaec2;white-space:nowrap}.info-card{background:#142032;border:1px solid #263a51;border-radius:14px;padding:13px;line-height:1.55;color:#9eb4c7;font-size:11px}.info-card strong{display:block;color:#dcefff;margin-bottom:5px;font-size:12px}.info-card p{margin:0}.source-credits{font-size:10px;line-height:1.8;color:#7992a7;margin-top:16px}.source-credits a{color:#85cbd7}
+    .map-pane{position:relative;min-width:0;overflow:hidden;background:#091523}.map{width:100%;height:100%;background:#07121c}.leaflet-container{font-family:'DM Sans',sans-serif;background:#091523}.leaflet-control-attribution{background:#0d192be3!important;color:#9fb2c4!important;font-size:10px!important;padding:2px 7px!important}.leaflet-control-attribution a{color:#8bd9e1!important}.leaflet-control-zoom{border:1px solid #2e445c!important;border-radius:12px!important;overflow:hidden;box-shadow:0 8px 25px #0006!important}.leaflet-control-zoom a{background:#14253b!important;color:#e4f7ff!important;border-bottom:1px solid #274258!important}.leaflet-control-zoom a:hover{background:#1f3751!important}
+    .map-top{pointer-events:none;position:absolute;z-index:500;top:22px;left:24px;right:84px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.map-title{max-width:440px;border:1px solid #345066;background:#0b192ce8;backdrop-filter:blur(18px);border-radius:14px;padding:14px 17px;box-shadow:0 15px 35px #0005}.map-title .eyebrow{display:flex;gap:8px;align-items:center;color:#89e0d9;text-transform:uppercase;letter-spacing:1.2px;font-size:10px;font-weight:700}.map-title h2{margin:5px 0 4px;font:700 20px 'Space Grotesk',sans-serif;letter-spacing:-.5px}.map-title p{margin:0;font-size:11px;color:#98afc6;line-height:1.5}.map-clock{background:#0c1929db;backdrop-filter:blur(12px);border:1px solid #30455d;padding:9px 11px;border-radius:10px;color:#e0f6ff;font:700 12px 'Space Grotesk',sans-serif;white-space:nowrap}.map-clock small{display:block;color:#8ca9bd;font:500 10px 'DM Sans',sans-serif;letter-spacing:.8px;margin-top:3px}
+    .timeline{z-index:600;position:absolute;bottom:28px;left:50%;transform:translateX(-50%);width:min(690px,calc(100% - 46px));background:#0b1627f2;border:1px solid #30445b;box-shadow:0 22px 70px #000a;backdrop-filter:blur(24px);border-radius:18px;padding:17px 20px 16px}.timeline-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.time-mode{display:flex;align-items:center;gap:9px;color:#a9d0e4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px}.time-mode:before{content:'';height:7px;width:7px;border-radius:50%;background:#70e6bc;box-shadow:0 0 9px #70e6bc}.time-mode.future:before{background:#ffc27c;box-shadow:0 0 9px #ffc27c}.time-value{font:700 21px 'Space Grotesk',sans-serif;letter-spacing:-.5px}.time-value small{color:#92a9bf;font:500 11px 'DM Sans',sans-serif;margin-left:6px}.timeline-controls{display:flex;align-items:center;gap:16px}.play-btn{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid #4f8592;color:#08202c;background:#68e3db;font-weight:700;font-size:18px}.play-btn:hover{background:#a2fff5}.slider-wrap{flex:1;min-width:0}.slider{width:100%;margin:0;appearance:none;height:5px;background:linear-gradient(to right,#56dce0 0%,#56dce0 var(--percent,100%),#31445b var(--percent,100%),#31445b 100%);border-radius:10px;cursor:pointer}.slider::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border:3px solid #e7ffff;border-radius:50%;background:#42c9d5;box-shadow:0 0 0 4px #37bcca30}.slider::-moz-range-thumb{width:12px;height:12px;border:3px solid white;border-radius:50%;background:#42c9d5}.ticks{display:flex;justify-content:space-between;margin-top:12px;color:#8199ae;font-size:10px}.timeline-hint{border-top:1px solid #26374a;margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;gap:14px;font-size:10px;color:#9fb1c4}.timeline-hint b{font-weight:500;color:#bfe8ea}
+    .toast{z-index:1500;position:absolute;top:100px;right:20px;max-width:350px;background:#15283b;border:1px solid #456077;color:#f6fbff;border-radius:12px;padding:12px 15px;box-shadow:0 12px 32px #0008;font-size:12px;line-height:1.5}.toast[hidden]{display:none}.loading{display:inline-block;width:12px;height:12px;border:2px solid #597687;border-top-color:#b8f2ed;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .map-point{border-radius:50%;width:18px;height:18px;background:#65f0de;border:3px solid white;box-shadow:0 0 0 6px #60c5cf40,0 0 26px #39dddfaa}.leaflet-popup-content-wrapper{background:#14283b!important;color:#f2ffff!important;border:1px solid #3e5b72;border-radius:12px!important}.leaflet-popup-tip{background:#14283b!important}.leaflet-popup-content{font-size:12px;margin:12px!important}
+    @media(max-width:900px){.workspace{grid-template-columns:304px minmax(0,1fr)}.topbar{padding:0 18px}.sidebar{padding:22px 15px}.map-title h2{font-size:18px}.map-clock{display:none}}
+    @media(max-width:700px){.app{grid-template-rows:62px minmax(0,1fr)}.topbar{padding:0 12px}.brand strong{font-size:21px}.brand small{font-size:9px}.top-chip{display:none}.mobile-menu{display:inline-flex}.outline-button{padding:8px 10px;font-size:12px}.workspace{display:block}.map-pane{height:100%}.sidebar{position:absolute;left:0;top:0;bottom:0;width:min(340px,88vw);transform:translateX(-104%);transition:transform .25s ease;box-shadow:20px 0 65px #0008;z-index:900}.sidebar.open{transform:translateX(0)}.map-top{top:15px;left:13px;right:56px}.map-title{padding:10px 12px;max-width:260px}.map-title h2{font-size:15px;margin:3px 0}.map-title p{font-size:10px}.timeline{bottom:calc(16px + env(safe-area-inset-bottom));width:calc(100% - 22px);padding:13px 13px 11px;border-radius:15px}.timeline-top{margin-bottom:13px}.time-value{font-size:16px}.time-value small{font-size:9px;margin-left:3px}.time-mode{font-size:9px}.timeline-controls{gap:12px}.play-btn{height:36px;width:36px}.timeline-hint{font-size:9px;flex-direction:column;gap:2px}.toast{right:10px;left:10px;top:80px;max-width:none}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0M6 12a6 6 0 0 1 12 0M9 12a3 3 0 0 1 6 0"/><path d="M12 12v7"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+        <div><strong>Chuva<span>BR</span></strong><small>Meteorologia em movimento</small></div>
+      </div>
+      <div class="top-actions">
+        <div class="top-chip"><i class="dot" id="networkDot"></i><span id="networkText">Conectando aos dados...</span></div>
+        <button class="outline-button" id="refreshButton" type="button" title="Atualizar dados">↻ <span>Atualizar</span></button>
+        <button class="outline-button mobile-menu" id="menuButton" type="button" aria-label="Abrir painel" aria-expanded="false">☰</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <span class="kicker">Monitoramento do Brasil</span>
+        <h1 class="side-title">Onde vai<br>chover?</h1>
+        <p class="side-sub">Acompanhe a chuva observada e explore previsões para as próximas 2 horas.</p>
+        <div class="switch" aria-label="Camada meteorológica">
+          <button id="radarMode" class="active" type="button">Radar <span class="small">observado</span></button>
+          <button id="futureMode" type="button">Previsão <span class="small">até +2 horas</span></button>
+        </div>
+        <div class="section-label"><span>Buscar cidade</span><span style="font-weight:500;color:#607f94">Brasil</span></div>
+        <div class="search-wrap">
+          <input id="searchInput" type="search" placeholder="Ex.: Curitiba, Manaus..." autocomplete="off" aria-label="Buscar cidade brasileira">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <div class="suggestions" id="suggestions" hidden></div>
+        </div>
+        <div class="city-card" aria-live="polite">
+          <span class="eyebrow">Condições estimadas no ponto</span>
+          <div class="city-head"><strong id="cityName">Brasília, DF</strong><small id="cityUpdated">Carregando...</small></div>
+          <div class="city-main"><span class="degree" id="cityTemp">--°</span><span class="city-summary" id="cityDescription">Consultando modelo meteorológico...</span></div>
+          <div class="city-stats">
+            <div><span>Umidade relativa</span><b id="cityHumidity">--%</b></div>
+            <div><span>Vento</span><b id="cityWind">-- km/h</b></div>
+            <div><span>Chuva em 2h</span><b id="cityRain">-- mm</b></div>
+            <div><span>Chuva prevista +1h</span><b id="cityOneHour">-- mm</b></div>
+          </div>
+          <p class="city-note" id="cityNote">Previsão numérica — não é medição local por radar.</p>
+        </div>
+        <div class="section-label"><span>Camadas</span><span id="layerLabel">Radar</span></div>
+        <div class="map-controls-label"><span>Opacidade da camada</span><span id="opacityValue">80%</span></div>
+        <input class="opacity" id="opacitySlider" type="range" min="20" max="100" value="80" aria-label="Opacidade da camada">
+        <div class="legend"><span>Fraca</span><div class="gradient radar" id="legendGradient"></div><span>Intensa</span></div>
+        <div class="section-label"><span>Sobre os dados</span></div>
+        <div class="info-card">
+          <strong id="infoTitle">Radar ≠ previsão</strong>
+          <p id="infoBody">O radar mostra observações anteriores à hora atual; pode haver atraso e regiões sem cobertura. Avançar 2h usa previsão por modelo, com resolução limitada.</p>
+        </div>
+        <div class="source-credits">Fontes: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a><br>Projeto experimental e educativo. Não substitui os alertas oficiais da Defesa Civil e do <a href="https://alertas2.inmet.gov.br/" target="_blank" rel="noopener">INMET</a>.<br><span style="color:#698097">El Niño influencia padrões climáticos; não prevê o trajeto exato de cada chuva.</span></div>
+      </aside>
+      <main class="map-pane">
+        <div id="map" class="map" aria-label="Mapa meteorológico interativo do Brasil"></div>
+        <div class="map-top">
+          <div class="map-title"><div class="eyebrow"><span id="mapFlag">◉</span><span id="mapStatus">RADAR OBSERVADO</span></div><h2 id="mapHeading">Chuvas sobre o Brasil</h2><p id="mapSubheading">Imagens reais de radar, sujeitas a atraso e cobertura parcial.</p></div>
+          <div class="map-clock"><span id="localClock">--:--</span><small>HORÁRIO LOCAL</small></div>
+        </div>
+        <div class="toast" id="toast" role="status" hidden></div>
+        <section class="timeline" aria-label="Linha do tempo meteorológica">
+          <div class="timeline-top"><div class="time-mode" id="modeLabel">RADAR OBSERVADO</div><div class="time-value" id="timeValue">Carregando... <small id="timeOffset"></small></div></div>
+          <div class="timeline-controls"><button class="play-btn" id="playButton" type="button" title="Reproduzir ou pausar animação" aria-label="Reproduzir animação">▶</button><div class="slider-wrap"><input class="slider" id="timeSlider" type="range" min="0" max="0" value="0" step="1" aria-label="Escolher instante"><div class="ticks"><span id="startTick">−2h</span><span id="middleTick">−1h</span><span id="endTick">Agora</span></div></div></div>
+          <div class="timeline-hint"><span id="hintLeft"><b>Fonte:</b> RainViewer · chuva detectada</span><span id="hintRight">Atualização automática a cada 10 min</span></div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const state = {
+      mode:'radar',frames:[],host:'',frameIndex:0,radarLayer:null,forecastLayer:null,
+      forecastData:[],forecastLoadedAt:0,forecastTimeIndex:0,radarLastAt:0,
+      timer:null,debounce:null,city:{name:'Brasília, DF',lat:-15.7939,lon:-47.8828},
+      cityMarker:null,cityRequestId:0,forecastPending:null
+    };
+    const BRASIL_LIMITE = [[-33.768,-53.374],[-33.202,-53.651],[-32.728,-53.21],[-32.047,-53.788],[-30.854,-55.602],[-30.883,-55.973],[-30.11,-56.976],[-30.216,-57.625],[-27.882,-55.162],[-26.923,-53.649],[-26.125,-53.628],[-25.548,-54.13],[-25.739,-54.625],[-24.021,-54.293],[-23.84,-54.653],[-23.957,-55.401],[-22.357,-55.798],[-22.086,-56.473],[-22.282,-56.882],[-22.09,-57.937],[-20.733,-57.871],[-20.177,-58.166],[-19.97,-57.854],[-19.4,-57.95],[-18.174,-57.498],[-17.552,-57.735],[-17.272,-58.281],[-16.877,-58.388],[-16.3,-58.241],[-16.258,-60.158],[-15.094,-60.543],[-15.077,-60.251],[-13.776,-60.503],[-13.479,-61.084],[-13.489,-61.713],[-13.001,-62.803],[-12.627,-63.196],[-12.462,-64.316],[-11.566,-65.402],[-9.762,-65.338],[-9.931,-66.647],[-10.712,-68.048],[-11.015,-68.271],[-11.009,-70.549],[-9.49,-70.482],[-10.079,-71.302],[-10.054,-72.185],[-9.52,-72.563],[-9.462,-73.227],[-9.033,-73.015],[-8.424,-73.571],[-7.524,-73.987],[-7.341,-73.723],[-6.919,-73.724],[-6.63,-73.12],[-6.089,-73.22],[-5.275,-72.892],[-4.251,-70.795],[-4.298,-69.894],[-1.123,-69.42],[-0.55,-69.577],[-0.185,-70.021],[0.541,-70.016],[0.603,-69.252],[0.986,-69.219],[1.089,-69.805],[1.715,-69.817],[1.692,-67.869],[2.037,-67.538],[1.13,-67.065],[1.253,-66.876],[0.724,-66.326],[0.789,-65.548],[1.095,-65.355],[1.493,-64.199],[1.916,-64.083],[2.201,-63.369],[2.411,-63.423],[2.497,-64.27],[3.797,-64.368],[4.056,-64.816],[4.148,-64.629],[3.771,-63.093],[4.007,-62.805],[4.536,-60.967],[4.918,-60.601],[5.2,-60.734],[5.244,-60.214],[5.014,-59.981],[4.575,-60.111],[4.424,-59.767],[3.959,-59.538],[3.606,-59.815],[2.755,-59.975],[1.787,-59.646],[1.318,-59.031],[1.268,-58.54],[1.949,-57.336],[1.818,-55.996],[2.51,-55.973],[2.524,-55.098],[2.106,-54.088],[2.377,-53.779],[2.053,-53.418],[2.125,-52.94],[2.505,-52.556],[4.156,-51.658],[4.203,-51.317],[1.902,-50.509],[1.736,-49.974],[1.046,-49.947],[0.223,-50.699],[-0.078,-50.388],[-0.235,-48.621],[-1.238,-48.584],[-0.582,-47.825],[-1.552,-44.906],[-2.138,-44.418],[-2.691,-44.582],[-2.383,-43.419],[-2.912,-41.473],[-2.873,-39.979],[-3.701,-38.5],[-4.821,-37.223],[-5.109,-36.453],[-5.15,-35.598],[-5.465,-35.235],[-7.343,-34.73],[-8.996,-35.128],[-11.041,-37.047],[-13.038,-38.424],[-13.058,-38.674],[-13.793,-38.953],[-15.667,-38.882],[-17.868,-39.267],[-18.262,-39.584],[-19.599,-39.761],[-20.905,-40.775],[-21.937,-40.945],[-22.371,-41.754],[-22.97,-41.988],[-22.968,-43.075],[-23.352,-44.648],[-23.797,-45.352],[-24.089,-46.472],[-24.885,-47.649],[-25.877,-48.495],[-26.624,-48.641],[-27.176,-48.475],[-28.674,-48.888],[-29.224,-49.587],[-30.984,-50.697],[-32.245,-52.256],[-33.197,-52.712],[-33.768,-53.374]];
+    const GRADE_BRASIL = [[-33.0,-53.3],[-30.7,-55.6],[-30.7,-53.3],[-30.7,-51.0],[-28.4,-55.6],[-28.4,-53.3],[-28.4,-51.0],[-26.1,-53.3],[-26.1,-51.0],[-26.1,-48.7],[-23.8,-53.3],[-23.8,-51.0],[-23.8,-48.7],[-23.8,-46.4],[-21.5,-57.9],[-21.5,-55.6],[-21.5,-53.3],[-21.5,-51.0],[-21.5,-48.7],[-21.5,-46.4],[-21.5,-44.1],[-21.5,-41.8],[-19.2,-55.6],[-19.2,-53.3],[-19.2,-51.0],[-19.2,-48.7],[-19.2,-46.4],[-19.2,-44.1],[-19.2,-41.8],[-16.9,-57.9],[-16.9,-55.6],[-16.9,-53.3],[-16.9,-51.0],[-16.9,-48.7],[-16.9,-46.4],[-16.9,-44.1],[-16.9,-41.8],[-16.9,-39.5],[-14.6,-60.2],[-14.6,-57.9],[-14.6,-55.6],[-14.6,-53.3],[-14.6,-51.0],[-14.6,-48.7],[-14.6,-46.4],[-14.6,-44.1],[-14.6,-41.8],[-14.6,-39.5],[-12.3,-62.5],[-12.3,-60.2],[-12.3,-57.9],[-12.3,-55.6],[-12.3,-53.3],[-12.3,-51.0],[-12.3,-48.7],[-12.3,-46.4],[-12.3,-44.1],[-12.3,-41.8],[-12.3,-39.5],[-10.0,-71.7],[-10.0,-69.4],[-10.0,-67.1],[-10.0,-64.8],[-10.0,-62.5],[-10.0,-60.2],[-10.0,-57.9],[-10.0,-55.6],[-10.0,-53.3],[-10.0,-51.0],[-10.0,-48.7],[-10.0,-46.4],[-10.0,-44.1],[-10.0,-41.8],[-10.0,-39.5],[-10.0,-37.2],[-7.7,-71.7],[-7.7,-69.4],[-7.7,-67.1],[-7.7,-64.8],[-7.7,-62.5],[-7.7,-60.2],[-7.7,-57.9],[-7.7,-55.6],[-7.7,-53.3],[-7.7,-51.0],[-7.7,-48.7],[-7.7,-46.4],[-7.7,-44.1],[-7.7,-41.8],[-7.7,-39.5],[-7.7,-37.2],[-7.7,-34.9],[-5.4,-71.7],[-5.4,-69.4],[-5.4,-67.1],[-5.4,-64.8],[-5.4,-62.5],[-5.4,-60.2],[-5.4,-57.9],[-5.4,-55.6],[-5.4,-53.3],[-5.4,-51.0],[-5.4,-48.7],[-5.4,-46.4],[-5.4,-44.1],[-5.4,-41.8],[-5.4,-39.5],[-5.4,-37.2],[-3.1,-69.4],[-3.1,-67.1],[-3.1,-64.8],[-3.1,-62.5],[-3.1,-60.2],[-3.1,-57.9],[-3.1,-55.6],[-3.1,-53.3],[-3.1,-51.0],[-3.1,-48.7],[-3.1,-46.4],[-3.1,-44.1],[-3.1,-41.8],[-0.8,-69.4],[-0.8,-67.1],[-0.8,-64.8],[-0.8,-62.5],[-0.8,-60.2],[-0.8,-57.9],[-0.8,-55.6],[-0.8,-53.3],[-0.8,-51.0],[-0.8,-48.7],[1.5,-69.4],[1.5,-62.5],[1.5,-60.2],[1.5,-57.9],[1.5,-55.6],[1.5,-53.3],[1.5,-51.0],[3.8,-62.5],[3.8,-60.2]];
+    const map = L.map('map',{zoomControl:false,preferCanvas:true,zoomSnap:.25,
+      minZoom:3,maxZoom:11,maxBounds:[[-39,-82],[12,-24]],maxBoundsViscosity:.9});
+    map.setView([-14.3,-52],4.2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+      attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19,detectRetina:false
+    }).addTo(map);
+    L.control.zoom({position:'topright'}).addTo(map);
+    L.polygon(BRASIL_LIMITE,{color:'#4cd4c9',weight:1.15,opacity:.65,fill:false,interactive:false}).addTo(map);
+    state.cityMarker=L.marker([state.city.lat,state.city.lon],{
+      icon:L.divIcon({className:'',html:'<div class="map-point"></div>',iconSize:[18,18],iconAnchor:[9,9]})
+    }).addTo(map);
+    state.cityMarker.bindPopup('Brasília, DF');
+    // Aceita selecao somente dentro do contorno simplificado do Brasil.
+    function dentroBrasil(lat,lon){
+      let dentro=false;
+      for(let i=0,j=BRASIL_LIMITE.length-1;i<BRASIL_LIMITE.length;j=i++){
+        const a=BRASIL_LIMITE[i],b=BRASIL_LIMITE[j];
+        if(((a[0]>lat)!=(b[0]>lat)) && lon<(b[1]-a[1])*(lat-a[0])/(b[0]-a[0])+a[1])dentro=!dentro;
+      }
+      return dentro;
+    }
+    map.on('click',e=>{
+      if(!dentroBrasil(e.latlng.lat,e.latlng.lng))return;
+      selectCity('Ponto selecionado',e.latlng.lat,e.latlng.lng,false);
+    });
+
+    const formatHour = ms => new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'}).format(ms);
+    const formatClock = ()=>$('localClock').textContent=formatHour(Date.now());
+    formatClock();setInterval(formatClock,30000);
+    const note = (msg,hideAfter=6500)=>{
+      $('toast').textContent=msg;$('toast').hidden=false;
+      clearTimeout(note.timer);note.timer=setTimeout(()=>$('toast').hidden=true,hideAfter);
+    };
+    const setStatus=(online,msg)=>{
+      $('networkDot').classList.toggle('ok',online);
+      $('networkText').textContent=msg;
+    };
+    const requestJSON=async(url,timeout=12000)=>{
+      const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeout);
+      try {const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}
+      finally{clearTimeout(timer)}
+    };
+    function showRadarFrame(index) {
+      if(!state.frames.length)return;
+      state.frameIndex=Math.max(0,Math.min(index,state.frames.length-1));
+      const frame=state.frames[state.frameIndex];
+      if(state.radarLayer)map.removeLayer(state.radarLayer);
+      // Limite da API gratuita: zoom nativo ate 7, cor Universal Blue (2).
+      state.radarLayer=L.tileLayer(`${state.host}${frame.path}/256/{z}/{x}/{y}/2/1_0.png`,{
+        opacity:+$('opacitySlider').value/100,maxNativeZoom:7,maxZoom:11,
+        tileSize:256,updateWhenIdle:true,keepBuffer:1,className:'rainviewer-radar',
+        attribution:'Radar © RainViewer'
+      }).addTo(map);
+      $('timeSlider').value=state.frameIndex;
+      $('timeValue').textContent=formatHour(frame.time*1000);
+      $('timeOffset').textContent=state.frameIndex===state.frames.length-1?'último radar':'histórico';
+      sliderProgress();
+    }
+    function sliderProgress(){
+      const s=$('timeSlider');s.style.setProperty('--percent',((+s.value/(+s.max||1))*100)+'%');
+    }
+    async function loadRadar(force=false){
+      if(!force && Date.now()-state.radarLastAt<3*60*1000 && state.frames.length)return;
+      try{
+        const json=await requestJSON('https://api.rainviewer.com/public/weather-maps.json');
+        const frames=json?.radar?.past||[];
+        if(!json.host||!frames.length)throw Error('Sem quadros disponíveis');
+        const wasLatest=state.frameIndex>=state.frames.length-2;
+        const previousTime=state.frames[state.frameIndex]?.time;
+        state.host=json.host;state.frames=frames;state.radarLastAt=Date.now();
+        const keep=frames.findIndex(f=>f.time===previousTime);
+        $('timeSlider').max=String(frames.length-1);
+        if(state.mode==='radar')showRadarFrame((!previousTime||wasLatest)?frames.length-1:Math.max(0,keep));
+        setStatus(true,'Dados conectados');
+      }catch(err){
+        setStatus(false,'Radar indisponível');
+        if(state.mode==='radar'){
+          $('timeValue').textContent='Sem conexão';
+          note('Não foi possível carregar o radar. Confira a internet e tente Atualizar.');
+        }
+        console.error('Radar:',err);
+      }
+    }
+
+    const forecastURL=(coords)=>{
+      const p=new URLSearchParams({
+        latitude:coords.map(x=>x[0].toFixed(3)).join(','),
+        longitude:coords.map(x=>x[1].toFixed(3)).join(','),
+        minutely_15:'precipitation',forecast_minutely_15:'16',timezone:'UTC'
+      });
+      return 'https://api.open-meteo.com/v1/forecast?'+p.toString();
+    };
+    async function loadForecast(force=false){
+      if(!force && state.forecastData.length && Date.now()-state.forecastLoadedAt<20*60*1000)return;
+      if(state.forecastPending)return state.forecastPending;
+      state.forecastPending=(async()=>{
+        $('timeValue').textContent='Carregando previsão...';
+        const batches=[];
+        for(let i=0;i<GRADE_BRASIL.length;i+=28)batches.push(GRADE_BRASIL.slice(i,i+28));
+        const results=await Promise.allSettled(batches.map(coords=>requestJSON(forecastURL(coords),18000)));
+        const all=[];
+        results.forEach((result,i)=>{
+          if(result.status!=='fulfilled')return;
+          const data=Array.isArray(result.value)?result.value:[result.value];
+          data.forEach((item,j)=>{
+            if(item?.minutely_15?.time?.length && item?.minutely_15?.precipitation?.length){
+              all.push({lat:batches[i][j][0],lon:batches[i][j][1],times:item.minutely_15.time.map(t=>Date.parse(t+'Z')),rain:item.minutely_15.precipitation});
+            }
+          });
+        });
+        if(!all.length)throw Error('Sem dados de previsão');
+        state.forecastData=all;state.forecastLoadedAt=Date.now();
+        if(state.mode==='future')showForecastFrame(state.forecastTimeIndex);
+        if(state.mode==='future')setStatus(true,'Previsao carregada');
+        if(results.some(r=>r.status==='rejected'))note('Previsão parcialmente carregada: alguns pontos não responderam.');
+      })();
+      try {await state.forecastPending}
+      catch(err){setStatus(false,'Previsao indisponivel');note('Falha ao carregar a previsão. Tente Atualizar.');$('timeValue').textContent='Previsão indisponível';console.error('Forecast:',err)}
+      finally{state.forecastPending=null}
+    }
+    function estimateAt(point,target){
+      if(!point?.times?.length)return 0;
+      const arr=point.times,values=point.rain;
+      let nearest=0,delta=Infinity;
+      for(let k=0;k<arr.length;k++){
+        let d=Math.abs(arr[k]-target);
+        if(d<delta){delta=d;nearest=k}
+      }
+      return delta>45*60*1000?0:Math.max(0,Number(values[nearest])||0);
+    }
+    function showForecastFrame(idx){
+      state.forecastTimeIndex=Math.max(0,Math.min(8,idx));
+      const target=Date.now()+state.forecastTimeIndex*15*60*1000;
+      $('timeValue').textContent=formatHour(target);
+      $('timeOffset').textContent=state.forecastTimeIndex===0?'modelo agora':`+${state.forecastTimeIndex*15} min`;
+      $('timeSlider').value=state.forecastTimeIndex;
+      sliderProgress();
+      if(state.forecastLayer)map.removeLayer(state.forecastLayer);
+      if(!state.forecastData.length)return;
+      const heat=state.forecastData.map(p=>{
+        const mm=estimateAt(p,target);
+        return [p.lat,p.lon,Math.min(1,Math.pow(mm/1.3,.58))];
+      }).filter(p=>p[2]>.09);
+      if(L.heatLayer){
+        state.forecastLayer=L.heatLayer(heat,{
+          radius:29,blur:19,maxZoom:9,minOpacity:.20,max:1,
+          gradient:{.12:'#2e6bb7',.27:'#3095d5',.48:'#62d5cb',.7:'#edce73',.88:'#f38f56',1:'#f06058'}
+        }).addTo(map);
+      }else{
+        state.forecastLayer=L.layerGroup(heat.map(p=>L.circleMarker([p[0],p[1]],{
+          radius:Math.max(8,25*p[2]),stroke:false,fillColor:p[2]>.7?'#f6a761':'#54cbd1',fillOpacity:.3+.4*p[2],interactive:false
+        }))).addTo(map);
+      }
+    }
+    function stopPlay(){if(state.timer)clearInterval(state.timer);state.timer=null;$('playButton').textContent='▶';$('playButton').setAttribute('aria-label','Reproduzir animação')}
+    function play(){
+      if(state.timer){stopPlay();return}
+      const max=state.mode==='radar'?state.frames.length-1:8;
+      if(max<1)return;
+      if(+ $('timeSlider').value>=max)$('timeSlider').value=0;
+      $('playButton').textContent='Ⅱ';$('playButton').setAttribute('aria-label','Pausar animação');
+      state.timer=setInterval(()=>{
+        const i=(+$('timeSlider').value+1)%(max+1);
+        if(state.mode==='radar')showRadarFrame(i);else showForecastFrame(i);
+      },state.mode==='radar'?850:1150);
+    }
+    async function changeMode(mode){
+      stopPlay();state.mode=mode;
+      $('radarMode').classList.toggle('active',mode==='radar');
+      $('futureMode').classList.toggle('active',mode==='future');
+      $('modeLabel').classList.toggle('future',mode==='future');
+      $('modeLabel').textContent=mode==='radar'?'RADAR OBSERVADO':'PREVISÃO NUMÉRICA';
+      $('mapStatus').textContent=mode==='radar'?'RADAR OBSERVADO':'PROJEÇÃO DE CHUVA';
+      $('mapHeading').textContent=mode==='radar'?'Chuvas sobre o Brasil':'Previsão das próximas 2h';
+      $('mapSubheading').textContent=mode==='radar'?'Imagens reais de radar; cobertura e horários variáveis.':'Manchas estimadas a partir de uma grade de modelos, não radar futuro.';
+      $('layerLabel').textContent=mode==='radar'?'Radar':'Modelo';
+      $('legendGradient').classList.toggle('radar',mode==='radar');
+      $('infoTitle').textContent=mode==='radar'?'O que você está vendo?':'Como funciona +2h?';
+      $('infoBody').textContent=mode==='radar'?
+        'RainViewer mostra quadros de radar das últimas 2 horas. O último quadro pode ter atraso. Ausência de cor nem sempre significa ausência de chuva: pode faltar cobertura.':
+        'Open-Meteo fornece previsões meteorológicas. O mapa amostra uma grade aproximada de 250 km e interpola visualmente os pontos. No Brasil, valores de 15 min podem ser interpolados de dados horários. Clique ou busque uma cidade para previsão local.';
+      $('startTick').textContent=mode==='radar'?'−2h':'Agora';
+      $('middleTick').textContent=mode==='radar'?'−1h':'+1h';
+      $('endTick').textContent=mode==='radar'?'Mais recente':'+2h';
+      $('hintLeft').textContent=mode==='radar'?'Fonte: RainViewer · radar observado':'Fonte: Open-Meteo · modelo interpolado';
+      $('hintRight').textContent=mode==='radar'?'Radar atualiza a cada 10 min':'Previsão é estimativa, não alerta oficial';
+      if(mode==='future'){
+        if(state.radarLayer)map.removeLayer(state.radarLayer);
+        $('timeSlider').max=8;
+        showForecastFrame(state.forecastTimeIndex);
+        await loadForecast();
+      }else{
+        if(state.forecastLayer)map.removeLayer(state.forecastLayer);
+        $('timeSlider').max=Math.max(0,state.frames.length-1);
+        await loadRadar();
+        showRadarFrame(state.frameIndex);
+      }
+    }
+    function updateOpacity(){
+      $('opacityValue').textContent=$('opacitySlider').value+'%';
+      if(state.radarLayer)state.radarLayer.setOpacity(+$('opacitySlider').value/100);
+      if(state.forecastLayer?.setOptions)state.forecastLayer.setOptions({minOpacity:(+$('opacitySlider').value/100)*.25});
+    }
+    const weatherLabels={0:'Céu limpo',1:'Predomínio de sol',2:'Poucas nuvens',3:'Nublado',45:'Neblina',48:'Neblina',51:'Garoa',53:'Garoa',55:'Garoa forte',61:'Chuva fraca',63:'Chuva',65:'Chuva forte',80:'Pancadas de chuva',81:'Pancadas de chuva',82:'Pancadas intensas',95:'Trovoadas',96:'Trovoadas',99:'Trovoadas'};
+    async function selectCity(name,lat,lon,fly=true){
+      state.city={name,lat,lon};
+      $('cityName').textContent=name;
+      $('cityUpdated').textContent='Atualizando';
+      $('cityTemp').textContent='--°';$('cityHumidity').textContent='--%';$('cityWind').textContent='-- km/h';
+      $('cityRain').textContent='-- mm';$('cityOneHour').textContent='-- mm';
+      $('cityDescription').textContent='Consultando previsão...';
+      state.cityMarker.setLatLng([lat,lon]).bindPopup(name);
+      if(fly)map.flyTo([lat,lon],Math.max(map.getZoom(),6),{duration:1.1});
+      if(innerWidth<=700){$('sidebar').classList.remove('open');$('menuButton').setAttribute('aria-expanded','false')}
+      const thisId=++state.cityRequestId;
+      try{
+        const p=new URLSearchParams({latitude:String(lat),longitude:String(lon),
+          current:'temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code',
+          minutely_15:'precipitation',forecast_minutely_15:'16',timezone:'UTC'});
+        const json=await requestJSON('https://api.open-meteo.com/v1/forecast?'+p.toString());
+        if(thisId!==state.cityRequestId)return;
+        const cur=json.current||{};
+        $('cityTemp').textContent=Number.isFinite(cur.temperature_2m)?Math.round(cur.temperature_2m)+'°':'--°';
+        $('cityHumidity').textContent=Number.isFinite(cur.relative_humidity_2m)?Math.round(cur.relative_humidity_2m)+'%':'--%';
+        $('cityWind').textContent=Number.isFinite(cur.wind_speed_10m)?Math.round(cur.wind_speed_10m)+' km/h':'-- km/h';
+        $('cityDescription').textContent=weatherLabels[cur.weather_code]||'Condições estimadas pelo modelo';
+        $('cityUpdated').textContent='Modelo atualizado';
+        const timestamps=(json.minutely_15?.time||[]).map(t=>Date.parse(t+'Z'));
+        const rains=json.minutely_15?.precipitation||[];
+        const now=Date.now();
+        const total=(end)=>timestamps.reduce((sum,t,i)=>t>=now-15*60000 && t<=now+end*60000 ?sum+(Number(rains[i])||0):sum,0);
+        $('cityRain').textContent=total(120).toFixed(1).replace('.',',')+' mm';
+        $('cityOneHour').textContent=total(60).toFixed(1).replace('.',',')+' mm';
+        $('cityNote').textContent='Valores acumulados estimados pelo modelo. Podem divergir da chuva real.';
+      }catch(err){
+        if(thisId!==state.cityRequestId)return;
+        $('cityUpdated').textContent='Indisponível';
+        $('cityDescription').textContent='Falha ao consultar a previsão';
+        note('Não foi possível consultar esta cidade. Tente novamente.');
+      }
+    }
+    const htmlEscape=str=>String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    async function searchCity(query){
+      if(query.trim().length<2){$('suggestions').hidden=true;return}
+      try{
+        const url='https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:query,count:'7',language:'pt',format:'json',countryCode:'BR'});
+        const json=await requestJSON(url,9000);
+        if(query!==$('searchInput').value.trim())return;
+        const cities=(json.results||[]).filter(x=>x.country_code==='BR');
+        if(!cities.length){$('suggestions').innerHTML='<button type="button" disabled>Nenhuma cidade encontrada</button>';}
+        else{
+          $('suggestions').innerHTML=cities.map((x,i)=>`<button type="button" data-i="${i}"><strong>${htmlEscape(x.name)}</strong><small>${htmlEscape(x.admin1||'Brasil')} · Brasil</small></button>`).join('');
+          $('suggestions').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+            const x=cities[+b.dataset.i];$('searchInput').value=x.name;$('suggestions').hidden=true;
+            selectCity(`${x.name}${x.admin1?', '+x.admin1:''}`,x.latitude,x.longitude);
+          });
+        }
+        $('suggestions').hidden=false;
+      }catch(err){$('suggestions').hidden=true;note('Busca indisponível. Tente outra vez.');}
+    }
+    $('searchInput').addEventListener('input',e=>{
+      clearTimeout(state.debounce);
+      const val=e.target.value.trim();
+      state.debounce=setTimeout(()=>searchCity(val),420);
+    });
+    $('searchInput').addEventListener('keydown',e=>{
+      if(e.key==='Escape')$('suggestions').hidden=true;
+      if(e.key==='Enter'){$('suggestions').querySelector('button[data-i]')?.click()}
+    });
+    document.addEventListener('click',e=>{
+      if(!e.target.closest('.search-wrap'))$('suggestions').hidden=true;
+    });
+    $('radarMode').onclick=()=>changeMode('radar');
+    $('futureMode').onclick=()=>changeMode('future');
+    $('opacitySlider').oninput=updateOpacity;
+    $('timeSlider').oninput=e=>{
+      stopPlay();if(state.mode==='radar')showRadarFrame(+e.target.value);else showForecastFrame(+e.target.value);
+    };
+    $('playButton').onclick=play;
+    $('refreshButton').onclick=async()=>{
+      setStatus(false,'Atualizando...');
+      if(state.mode==='radar')await loadRadar(true);
+      else await loadForecast(true);
+      await selectCity(state.city.name,state.city.lat,state.city.lon,false);
+      if(state.mode==='future')showForecastFrame(state.forecastTimeIndex);
+    };
+    $('menuButton').onclick=()=>{
+      const open=$('sidebar').classList.toggle('open');
+      $('menuButton').setAttribute('aria-expanded',String(open));
+      setTimeout(()=>map.invalidateSize(),300);
+    };
+    setInterval(()=>{if(state.mode==='radar')loadRadar(true)},10*60*1000);
+    setInterval(()=>{if(state.mode==='future')loadForecast(true)},20*60*1000);
+    // Inicializacao: radar real e consulta inicial em Brasilia.
+    loadRadar();selectCity(state.city.name,state.city.lat,state.city.lon,false);
+    updateOpacity();sliderProgress();
+  </script>
+</body>
+</html>
